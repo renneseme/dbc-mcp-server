@@ -4,7 +4,9 @@
 一个基于Spring Boot的数据库连接服务（MCP Server），支持多种数据库（如MySQL、PostgreSQL、SQL Server等）
 
 动态数据源：支持多数据库连接，灵活切换。
-Spring AI集成：结合AI技术，可能用于智能数据处理或自动化任务。
+
+Spring AI集成：结合AI技术，可以用于智能数据处理或自动化任务。
+
 MyBatis与Druid：提供了高效的数据库操作和连接管理。
 
 #### 软件架构
@@ -29,6 +31,24 @@ src/main/resources：包含配置文件（如application.properties）和MyBatis
 #### 配置使用
 
 在Cursor中演示，使用数据中的字段信息进行辅助代码生成
+
+启动项目后默认端口为8081，配置Cursor中MCP服务端信息
+
+```json
+{
+    "mcpServers": {
+        "dbc-mcp-server": {
+            "url": "http://localhost:8081/sse",
+            "env": {}
+        }
+    }
+}
+```
+
+变成小绿点后表示连接成功
+
+![配置Cursor中MCP服务端信息](images/1743496584297_d.png)
+
 
 ![Cursor中演示使用](images/image.png)
 
