@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.renne.ai.dbcmcp.mapper.DBQueryMapper">
+
+    <select id="getTableNameAndComment" resultType="SysTableMeta">
+        SELECT TABLE_NAME    AS tableName,
+               TABLE_COMMENT AS tableComment
+        FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = #{dbName};
+    </select>
+
+    <select id="getTableColumnDetail" resultType="SysTableColumnMeta">
+        SELECT COLUMN_NAME            AS columnName,
+               DATA_TYPE              AS dataType,
+               CHARACTER_OCTET_LENGTH AS charLength,
+               IS_NULLABLE            AS isNullable,
+               COLUMN_DEFAULT         AS columnDefault,
+               EXTRA                  AS columnExtra,
+               COLUMN_COMMENT         AS columnComment,
+               TABLE_SCHEMA           AS tableSchema,
+               TABLE_NAME             AS tableName
+        FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = #{dbName}
+          AND TABLE_NAME = #{tableName};
+    </select>
+
+    <select id="getTableForeignKeys" resultType="SysTableKeyColumnUsage">
+        SELECT TABLE_CATALOG           AS tableCatalog,
+               TABLE_SCHEMA            AS tableSchema,
+               TABLE_NAME              AS tableName,
+               CONSTRAINT_CATALOG      AS constraintCatalog,
+               CONSTRAINT_SCHEMA       AS constraintSchema,
+               CONSTRAINT_NAME         AS constraintName,
+               COLUMN_NAME             AS columnName,
+               REFERENCED_TABLE_SCHEMA AS referencesTableSchema,
+               REFERENCED_TABLE_NAME   AS referencesTableName,
+               REFERENCED_COLUMN_NAME  AS referencesColumnName
+        FROM information_schema.KEY_COLUMN_USAGE
+        WHERE TABLE_SCHEMA = #{dbName}
+          AND TABLE_NAME = #{tableName};
+
+    </select>
+    <select id="getTableIndexes" resultType="SysTableUniqueMeta">
+        SELECT TABLE_CATALOG AS tableCatalog,
+               TABLE_SCHEMA  AS tableSchema,
+               TABLE_NAME    AS tableName,
+               COLUMN_NAME   AS colName,
+               INDEX_NAME    AS indexName,
+               NON_UNIQUE    as uniqueIndex,
+               INDEX_TYPE    AS indexType,
+               INDEX_COMMENT AS comment
+        FROM INFORMATION_SCHEMA.STATISTICS
+        WHERE TABLE_SCHEMA = #{dbName}
+          AND TABLE_NAME = #{tableName};
+    </select>
+
+    <select id="getTableRowCount" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM ${tableName}
+    </select>
+
+    <select id="getDatabaseEngine" resultType="java.lang.String">
+        SELECT ENGINE FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = #{dbName}
+    </select>
+</mapper>
