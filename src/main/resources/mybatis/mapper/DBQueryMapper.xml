@@ -8,7 +8,7 @@
         SELECT TABLE_NAME    AS tableName,
                TABLE_COMMENT AS tableComment
         FROM information_schema.TABLES
-        WHERE TABLE_SCHEMA = #{dbName};
+        WHERE TABLE_SCHEMA = #{dbName}
     </select>
 
     <select id="getTableColumnDetail" resultType="SysTableColumnMeta">
@@ -23,7 +23,7 @@
                TABLE_NAME             AS tableName
         FROM information_schema.COLUMNS
         WHERE TABLE_SCHEMA = #{dbName}
-          AND TABLE_NAME = #{tableName};
+          AND TABLE_NAME = #{tableName}
     </select>
 
     <select id="getTableForeignKeys" resultType="SysTableKeyColumnUsage">
@@ -39,7 +39,7 @@
                REFERENCED_COLUMN_NAME  AS referencesColumnName
         FROM information_schema.KEY_COLUMN_USAGE
         WHERE TABLE_SCHEMA = #{dbName}
-          AND TABLE_NAME = #{tableName};
+          AND TABLE_NAME = #{tableName}
 
     </select>
     <select id="getTableIndexes" resultType="SysTableUniqueMeta">
@@ -53,7 +53,7 @@
                INDEX_COMMENT AS comment
         FROM INFORMATION_SCHEMA.STATISTICS
         WHERE TABLE_SCHEMA = #{dbName}
-          AND TABLE_NAME = #{tableName};
+          AND TABLE_NAME = #{tableName}
     </select>
 
     <select id="getTableRowCount" resultType="java.lang.Integer">

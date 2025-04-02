@@ -50,7 +50,18 @@ src/main/resources：包含配置文件（如application.properties）和MyBatis
 ![配置Cursor中MCP服务端信息](images/1743496584297_d.png)
 
 
-![Cursor中演示使用](images/image.png)
+配置好之后，我们在Cursor的chat中提问，数据库中有哪些表
+
+![PixPin_2025-04-02_18-28-34.png](images/PixPin_2025-04-02_18-28-34.png)
+
+提问，岗位信息表中有哪些字段，也能正确回答
+
+![1743589949837_d.png](images/1743589949837_d.png)
+
+继续提问，帮我生成岗位信息表的RuoYi Vue3部分的代码，这里也能完成代码生成，列表字段也都正确列出来
+
+![1743590233188_d.png](images/1743590233188_d.png)
+
 
 
 

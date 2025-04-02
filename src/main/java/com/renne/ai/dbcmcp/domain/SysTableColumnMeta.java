@@ -21,7 +21,7 @@ public class SysTableColumnMeta {
     /**
      * 字符长度（适用字符串类型的列）
      */
-    private int charLength;
+    private Long charLength;
     /**
      * 是否可空
      */

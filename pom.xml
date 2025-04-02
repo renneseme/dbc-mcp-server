@@ -31,7 +31,7 @@
         <mybatis.spring.boot.starter.version>3.0.4</mybatis.spring.boot.starter.version>
         <druid.version>1.2.4</druid.version>
         <spring-ai.version>1.0.0-M6</spring-ai.version>
-        <mcp.version>0.8.0-SNAPSHOT</mcp.version>
+        <mcp.version>0.8.1</mcp.version>
     </properties>
     <dependencies>
 

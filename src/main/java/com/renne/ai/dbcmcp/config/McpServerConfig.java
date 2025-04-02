@@ -69,7 +69,7 @@ public class McpServerConfig {
 
         // Create the server with both tool and resource capabilities
         McpSyncServer server = McpServer.sync(transportProvider)
-                .serverInfo("MCP Demo Weather Server", "1.0.0")
+                .serverInfo("DBC MCP Server", "0.0.1")
                 .capabilities(capabilities)
                 .tools(syncToolSpecifications) // 使用转换后的 toolSpecifications
                 .build();
