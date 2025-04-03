@@ -38,6 +38,9 @@ public class AppProperties {
      */
     private String dbType;
 
+    /** 模式 */
+    private String schemaName = "public";
+
     public String getDbUrl() {
         return dbUrl;
     }
@@ -84,5 +87,13 @@ public class AppProperties {
 
     public void setDbType(String dbType) {
         this.dbType = dbType;
+    }
+
+    public String getSchemaName() {
+        return schemaName;
+    }
+
+    public void setSchemaName(String schemaName) {
+        this.schemaName = schemaName;
     }
 }

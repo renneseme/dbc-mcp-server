@@ -4,63 +4,225 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.renne.ai.dbcmcp.mapper.DBQueryMapper">
 
+    <!-- 获取表名和注释 -->
     <select id="getTableNameAndComment" resultType="SysTableMeta">
-        SELECT TABLE_NAME    AS tableName,
-               TABLE_COMMENT AS tableComment
-        FROM information_schema.TABLES
-        WHERE TABLE_SCHEMA = #{dbName}
+        <choose>
+            <when test="dbType == 'mysql'">
+                SELECT TABLE_NAME AS tableName, TABLE_COMMENT AS tableComment
+                FROM information_schema.TABLES
+                WHERE TABLE_SCHEMA = #{dbName}
+            </when>
+            <when test="dbType == 'postgresql'">
+                SELECT table_name AS tableName, TABLE_TYPE  AS tableType
+                FROM information_schema.tables
+                WHERE table_schema = #{dbName}
+            </when>
+            <when test="dbType == 'sqlserver'">
+                SELECT name AS tableName, ep.value AS tableComment
+                FROM sys.tables t
+                LEFT JOIN sys.extended_properties ep
+                    ON ep.major_id = t.object_id
+                    AND ep.minor_id = 0
+                    AND ep.name = 'MS_Description'
+                WHERE t.schema_id = SCHEMA_ID(#{dbName})
+            </when>
+        </choose>
     </select>
 
+    <!-- 获取表列详细信息 -->
     <select id="getTableColumnDetail" resultType="SysTableColumnMeta">
-        SELECT COLUMN_NAME            AS columnName,
-               DATA_TYPE              AS dataType,
-               CHARACTER_OCTET_LENGTH AS charLength,
-               IS_NULLABLE            AS isNullable,
-               COLUMN_DEFAULT         AS columnDefault,
-               EXTRA                  AS columnExtra,
-               COLUMN_COMMENT         AS columnComment,
-               TABLE_SCHEMA           AS tableSchema,
-               TABLE_NAME             AS tableName
-        FROM information_schema.COLUMNS
-        WHERE TABLE_SCHEMA = #{dbName}
-          AND TABLE_NAME = #{tableName}
+        <choose>
+            <when test="dbType == 'mysql'">
+                SELECT
+                    COLUMN_NAME AS columnName,
+                    DATA_TYPE AS dataType,
+                    CHARACTER_OCTET_LENGTH AS charLength,
+                    IS_NULLABLE AS isNullable,
+                    COLUMN_DEFAULT AS columnDefault,
+                    EXTRA AS columnExtra,
+                    COLUMN_COMMENT AS columnComment,
+                    TABLE_SCHEMA AS tableSchema,
+                    TABLE_NAME AS tableName
+                FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA = #{dbName}
+                  AND TABLE_NAME = #{tableName}
+            </when>
+            <when test="dbType == 'postgresql'">
+                SELECT
+                    column_name AS columnName,
+                    data_type AS dataType,
+                    CASE
+                        WHEN data_type IN ('char', 'varchar') THEN character_maximum_length
+                        ELSE NULL
+                    END AS charLength,
+                    CASE WHEN is_nullable = 'YES' THEN 'YES' ELSE 'NO' END AS isNullable,
+                    column_default AS columnDefault,
+                    '' AS columnExtra,
+                    '' AS columnComment,
+                    table_schema AS tableSchema,
+                    table_name AS tableName
+                FROM information_schema.columns c
+                JOIN pg_class ON pg_class.relname = table_name
+                WHERE table_schema = #{dbName}
+                  AND table_name = #{tableName}
+            </when>
+            <when test="dbType == 'sqlserver'">
+                SELECT
+                    name AS columnName,
+                    type_name(system_type_id) AS dataType,
+                    max_length AS charLength,
+                    CASE WHEN is_nullable = 1 THEN 'YES' ELSE 'NO' END AS isNullable,
+                    column_default AS columnDefault,
+                    '' AS columnExtra,
+                    ep.value AS columnComment,
+                    schema_name(schema_id) AS tableSchema,
+                    object_name(object_id) AS tableName
+                FROM sys.columns c
+                LEFT JOIN sys.extended_properties ep
+                    ON ep.major_id = c.object_id
+                    AND ep.minor_id = c.column_id
+                    AND ep.name = 'MS_Description'
+                WHERE schema_name(schema_id) = #{dbName}
+                  AND object_name(object_id) = #{tableName}
+            </when>
+        </choose>
     </select>
 
+    <!-- 获取外键信息 -->
     <select id="getTableForeignKeys" resultType="SysTableKeyColumnUsage">
-        SELECT TABLE_CATALOG           AS tableCatalog,
-               TABLE_SCHEMA            AS tableSchema,
-               TABLE_NAME              AS tableName,
-               CONSTRAINT_CATALOG      AS constraintCatalog,
-               CONSTRAINT_SCHEMA       AS constraintSchema,
-               CONSTRAINT_NAME         AS constraintName,
-               COLUMN_NAME             AS columnName,
-               REFERENCED_TABLE_SCHEMA AS referencesTableSchema,
-               REFERENCED_TABLE_NAME   AS referencesTableName,
-               REFERENCED_COLUMN_NAME  AS referencesColumnName
-        FROM information_schema.KEY_COLUMN_USAGE
-        WHERE TABLE_SCHEMA = #{dbName}
-          AND TABLE_NAME = #{tableName}
-
+        <choose>
+            <when test="dbType == 'mysql'">
+                SELECT
+                    TABLE_CATALOG AS tableCatalog,
+                    TABLE_SCHEMA AS tableSchema,
+                    TABLE_NAME AS tableName,
+                    CONSTRAINT_CATALOG AS constraintCatalog,
+                    CONSTRAINT_SCHEMA AS constraintSchema,
+                    CONSTRAINT_NAME AS constraintName,
+                    COLUMN_NAME AS columnName,
+                    REFERENCED_TABLE_SCHEMA AS referencesTableSchema,
+                    REFERENCED_TABLE_NAME AS referencesTableName,
+                    REFERENCED_COLUMN_NAME AS referencesColumnName
+                FROM information_schema.KEY_COLUMN_USAGE
+                WHERE TABLE_SCHEMA = #{dbName}
+                  AND TABLE_NAME = #{tableName}
+            </when>
+            <when test="dbType == 'postgresql'">
+                SELECT
+                    kcu.table_catalog AS tableCatalog,
+                    kcu.table_schema AS tableSchema,
+                    kcu.table_name AS tableName,
+                    kcu.constraint_catalog AS constraintCatalog,
+                    kcu.constraint_schema AS constraintSchema,
+                    kcu.constraint_name AS constraintName,
+                    kcu.column_name AS columnName,
+                    '' AS referencesTableSchema,
+                    '' AS referencesTableName,
+                    '' AS referencesColumnName
+                FROM information_schema.key_column_usage kcu
+                WHERE kcu.table_schema = #{dbName}
+                  AND kcu.table_name = #{tableName}
+            </when>
+            <when test="dbType == 'sqlserver'">
+                SELECT
+                    OBJECT_NAME(fk.parent_object_id) AS tableName,
+                    SCHEMA_NAME(fk.schema_id) AS tableSchema,
+                    fk.name AS constraintName,
+                    c.name AS columnName,
+                    OBJECT_NAME(fk.referenced_object_id) AS referencesTableName,
+                    SCHEMA_NAME(OBJECTPROPERTY(fk.referenced_object_id, 'SchemaId')) AS referencesTableSchema,
+                    rc.name AS referencesColumnName
+                FROM sys.foreign_keys fk
+                INNER JOIN sys.foreign_key_columns fkc ON fk.object_id = fkc.constraint_object_id
+                INNER JOIN sys.columns c ON fkc.parent_column_id = c.column_id AND fkc.parent_object_id = c.object_id
+                INNER JOIN sys.columns rc ON fkc.referenced_column_id = rc.column_id AND fkc.referenced_object_id = rc.object_id
+                WHERE SCHEMA_NAME(fk.schema_id) = #{dbName}
+                  AND OBJECT_NAME(fk.parent_object_id) = #{tableName}
+            </when>
+        </choose>
     </select>
+
+    <!-- 获取索引信息 -->
     <select id="getTableIndexes" resultType="SysTableUniqueMeta">
-        SELECT TABLE_CATALOG AS tableCatalog,
-               TABLE_SCHEMA  AS tableSchema,
-               TABLE_NAME    AS tableName,
-               COLUMN_NAME   AS colName,
-               INDEX_NAME    AS indexName,
-               NON_UNIQUE    as uniqueIndex,
-               INDEX_TYPE    AS indexType,
-               INDEX_COMMENT AS comment
-        FROM INFORMATION_SCHEMA.STATISTICS
-        WHERE TABLE_SCHEMA = #{dbName}
-          AND TABLE_NAME = #{tableName}
+        <choose>
+            <when test="dbType == 'mysql'">
+                SELECT
+                    TABLE_CATALOG AS tableCatalog,
+                    TABLE_SCHEMA AS tableSchema,
+                    TABLE_NAME AS tableName,
+                    COLUMN_NAME AS colName,
+                    INDEX_NAME AS indexName,
+                    NON_UNIQUE AS uniqueIndex,
+                    INDEX_TYPE AS indexType,
+                    INDEX_COMMENT AS comment
+                FROM information_schema.STATISTICS
+                WHERE TABLE_SCHEMA = #{dbName}
+                  AND TABLE_NAME = #{tableName}
+            </when>
+            <when test="dbType == 'postgresql'">
+                SELECT
+                    n.nspname AS tableCatalog,
+                    c.relname AS tableName,
+                    a.attname AS colName,
+                    null AS indexName,
+                    CASE WHEN i.indisunique THEN 'Unique' ELSE 'Non-Unique' END AS uniqueIndex,
+                    CASE WHEN i.indisprimary THEN 'PRIMARY KEY'
+                         WHEN i.indisunique THEN 'UNIQUE'
+                         ELSE 'INDEX' END AS indexType,
+                    '' AS comment
+                FROM pg_index i
+                JOIN pg_class c ON c.oid = i.indrelid
+                JOIN pg_namespace n ON n.oid = c.relnamespace
+                JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = ANY(i.indkey)
+                WHERE n.nspname = #{dbName}
+                  AND c.relname = #{tableName}
+            </when>
+            <when test="dbType == 'sqlserver'">
+                SELECT
+                    SCHEMA_NAME(t.schema_id) AS tableSchema,
+                    t.name AS tableName,
+                    c.name AS colName,
+                    i.name AS indexName,
+                    CASE WHEN i.is_unique = 1 THEN 'Unique' ELSE 'Non-Unique' END AS uniqueIndex,
+                    i.type_desc AS indexType,
+                    '' AS comment
+                FROM sys.indexes i
+                INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
+                INNER JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+                INNER JOIN sys.tables t ON t.object_id = i.object_id
+                WHERE SCHEMA_NAME(t.schema_id) = #{dbName}
+                  AND t.name = #{tableName}
+            </when>
+        </choose>
     </select>
 
+    <!-- 获取表行数 -->
     <select id="getTableRowCount" resultType="java.lang.Integer">
-        SELECT COUNT(*) FROM ${tableName}
+        <choose>
+            <when test="dbType == 'mysql'">
+                SELECT COUNT(*) FROM ${tableName}
+            </when>
+            <when test="dbType == 'postgresql'">
+                SELECT COUNT(*) FROM "${tableName}"
+            </when>
+            <when test="dbType == 'sqlserver'">
+                SELECT COUNT(*) FROM [${tableName}]
+            </when>
+        </choose>
     </select>
 
+    <!-- 获取数据库引擎 -->
     <select id="getDatabaseEngine" resultType="java.lang.String">
-        SELECT ENGINE FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = #{dbName}
+        <choose>
+            <when test="dbType == 'mysql'">
+                SELECT ENGINE FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = #{dbName} AND TABLE_NAME = #{tableName}
+            </when>
+            <when test="dbType == 'postgresql'">
+                SELECT 'PostgreSQL' AS engine
+            </when>
+            <when test="dbType == 'sqlserver'">
+                SELECT type FROM sys.tables WHERE name = #{tableName} AND schema_id = SCHEMA_ID(#{dbName})
+            </when>
+        </choose>
     </select>
 </mapper>

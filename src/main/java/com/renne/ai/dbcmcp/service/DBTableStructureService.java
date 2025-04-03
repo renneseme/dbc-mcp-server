@@ -1,5 +1,6 @@
 package com.renne.ai.dbcmcp.service;
 
+import com.renne.ai.dbcmcp.constant.Constants;
 import com.renne.ai.dbcmcp.domain.SysTableColumnMeta;
 import com.renne.ai.dbcmcp.domain.SysTableKeyColumnUsage;
 import com.renne.ai.dbcmcp.domain.SysTableMeta;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * 查询数据库表结构的服务
@@ -40,10 +42,11 @@ public class DBTableStructureService {
             """)
     public String getTableNameAndComment() {
         // 获取当前应用的数据库名称
-        String dbName = appProperties.getDbName();
+        String dbType = appProperties.getDbType();
+        String dbName = Objects.equals(dbType, Constants.DATABASE_TYPE_POSTGRESQL) ? appProperties.getSchemaName() :appProperties.getDbName();
 
         // 通过SpringUtils获取DBQueryMapper的实例，并调用其方法查询表名和注释信息
-        List<SysTableMeta> tableNameAndComment = SpringUtils.getBean(DBQueryMapper.class).getTableNameAndComment(dbName);
+        List<SysTableMeta> tableNameAndComment = SpringUtils.getBean(DBQueryMapper.class).getTableNameAndComment(dbType, dbName);
 
         // 将查询结果转换为字符串并返回
         return tableNameAndComment.toString();
@@ -64,10 +67,11 @@ public class DBTableStructureService {
             """)
     public String getTableColumnDetail(@ToolParam(description = "表名，用于指定要查询的数据库表。") String tableName) {
         // 获取当前应用的数据库名称
-        String dbName = appProperties.getDbName();
+        String dbType = appProperties.getDbType();
+        String dbName = Objects.equals(dbType, Constants.DATABASE_TYPE_POSTGRESQL) ? appProperties.getSchemaName() :appProperties.getDbName();
 
         // 通过DBQueryMapper查询指定表的字段元数据
-        List<SysTableColumnMeta> tableNameAndComment = SpringUtils.getBean(DBQueryMapper.class).getTableColumnDetail(dbName, tableName);
+        List<SysTableColumnMeta> tableNameAndComment = SpringUtils.getBean(DBQueryMapper.class).getTableColumnDetail(dbType, dbName, tableName);
 
         // 将字段元数据列表转换为字符串并返回
         return tableNameAndComment.toString();
@@ -88,10 +92,11 @@ public class DBTableStructureService {
             """)
     public String getTableForeignKeys(@ToolParam(description = "需要查询外键信息的表名。") String tableName) {
         // 获取当前应用的数据库名称
-        String dbName = appProperties.getDbName();
+        String dbType = appProperties.getDbType();
+        String dbName = Objects.equals(dbType, Constants.DATABASE_TYPE_POSTGRESQL) ? appProperties.getSchemaName() :appProperties.getDbName();
 
         // 通过DBQueryMapper查询指定表的外键信息
-        List<SysTableKeyColumnUsage> foreignKeys = SpringUtils.getBean(DBQueryMapper.class).getTableForeignKeys(dbName, tableName);
+        List<SysTableKeyColumnUsage> foreignKeys = SpringUtils.getBean(DBQueryMapper.class).getTableForeignKeys(dbType, dbName, tableName);
 
         // 将外键信息列表转换为字符串并返回
         return foreignKeys.toString();
@@ -112,10 +117,12 @@ public class DBTableStructureService {
             """)
     public String getTableIndexes(@ToolParam(description = "表名，用于指定需要查询索引信息的表。") String tableName) {
         // 获取当前应用的数据库名称
-        String dbName = appProperties.getDbName();
+        String dbType = appProperties.getDbType();
+        String dbName = Objects.equals(dbType, Constants.DATABASE_TYPE_POSTGRESQL) ? appProperties.getSchemaName() :appProperties.getDbName();
+
 
         // 调用数据库查询接口，获取指定表的索引信息
-        List<SysTableUniqueMeta> indexes = SpringUtils.getBean(DBQueryMapper.class).getTableIndexes(dbName, tableName);
+        List<SysTableUniqueMeta> indexes = SpringUtils.getBean(DBQueryMapper.class).getTableIndexes(dbType, dbName, tableName);
 
         // 将索引信息转换为字符串并返回
         return indexes.toString();
@@ -135,8 +142,10 @@ public class DBTableStructureService {
             返回一个字符串，格式为 "表 {tableName} 的行数为: {rowCount}"，其中 {tableName} 是传入的表名，{rowCount} 是查询到的行数。
             """)
     public String getTableRowCount(@ToolParam(description = "需要查询行数的表名。") String tableName) {
+
+        String dbType = appProperties.getDbType();
         // 通过 SpringUtils 获取 DBQueryMapper 的实例，并调用其 getTableRowCount 方法查询表的行数
-        int rowCount = SpringUtils.getBean(DBQueryMapper.class).getTableRowCount(tableName);
+        int rowCount = SpringUtils.getBean(DBQueryMapper.class).getTableRowCount(dbType, tableName);
 
         // 返回包含表名和行数的字符串
         return "表 " + tableName + " 的行数为: " + rowCount;
@@ -151,18 +160,19 @@ public class DBTableStructureService {
      * @return 返回一个字符串，格式为 "数据库 [数据库名称] 的存储引擎为: [存储引擎]"
      */
     @Tool(name = "getDatabaseEngine", description = """
-            查询数据库的存储引擎。
+            查询数据库中指定表的存储引擎。
             该函数通过应用程序配置获取数据库名称，并使用该名称查询数据库的存储引擎，最终返回一个包含数据库名称和存储引擎信息的字符串。
-            返回一个字符串，格式为 "数据库 [数据库名称] 的存储引擎为: [存储引擎]"
+            返回一个字符串，格式为 "数据库 [数据库名称] 中表 [表名称] 的存储引擎为: [存储引擎]"
             """)
-    public String getDatabaseEngine() {
+    public String getDatabaseEngine(@ToolParam(description = "表名，用于指定需要查询存储引擎的表。") String tableName) {
         // 从应用程序配置中获取数据库名称
-        String dbName = appProperties.getDbName();
+        String dbType = appProperties.getDbType();
+        String dbName = Objects.equals(dbType, Constants.DATABASE_TYPE_POSTGRESQL) ? appProperties.getSchemaName() :appProperties.getDbName();
 
         // 通过Spring工具类获取DBQueryMapper的实例，并查询数据库的存储引擎
-        String engine = SpringUtils.getBean(DBQueryMapper.class).getDatabaseEngine(dbName);
+        String engine = SpringUtils.getBean(DBQueryMapper.class).getDatabaseEngine(dbType, dbName, tableName);
 
         // 返回包含数据库名称和存储引擎信息的字符串
-        return "数据库 " + dbName + " 的存储引擎为: " + engine;
+        return "数据库 " + dbName + " 中表 " + tableName + " 的存储引擎为: " + engine;
     }
 }

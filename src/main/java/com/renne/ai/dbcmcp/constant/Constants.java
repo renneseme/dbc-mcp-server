@@ -16,7 +16,7 @@ public class Constants {
     public static final String DATABASE_TYPE_ORACLE = "oracle";
 
     /** 数据库类型-PostgreSQL */
-    public static final String DATABASE_TYPE_POSTGRESQL = "pgsql";
+    public static final String DATABASE_TYPE_POSTGRESQL = "postgresql";
 
     /** 数据库类型-DB2 */
     public static final String DATABASE_TYPE_DB2 = "db2";

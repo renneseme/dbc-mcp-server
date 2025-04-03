@@ -36,6 +36,9 @@ public class DruidConfig {
         sysDataSource.setPort(parsePortFromUrl(appProperties.getDbUrl(), appProperties.getDbType())); // 从URL中解析端口号
         sysDataSource.setUsername(appProperties.getDbUser());
         sysDataSource.setPassword(appProperties.getDbPassword());
+        if (appProperties.getSchemaName() != null) {
+            sysDataSource.setSchemaName(appProperties.getSchemaName());
+        }
 
         // 使用 DataSourceComposeUtils 创建 DruidDataSource
         DruidDataSource druidDataSource = DataSourceComposeUtils.composeDruidDataSource(sysDataSource);
